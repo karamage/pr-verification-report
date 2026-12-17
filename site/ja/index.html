@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pr-verification-report — AI時代のPRでCIが実際に確かめた範囲を先頭2行で示すRust CLI</title>
+<meta name="description" content="承認済みの検査一覧（policy.json）とCI・rubiconの実行記録をコミットSHA・実行ID単位で1件ずつ突き合わせ、未着・省略・旧SHAを分母から消さずにPRの先頭2行で報告する決定論的Rust CLI。GitHub Actions対応。">
+<meta name="keywords" content="pr-verification-report, PR検証, プルリクエスト レビュー, CI 結果 集計, AI コードレビュー, GitHub Actions, 品質ゲート, Rust CLI, rubicon, JUnit XML, テスト省略 検知, 決定論的">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0b111b">
+
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="canonical" href="https://karamage.github.io/pr-verification-report/ja/">
+<link rel="alternate" hreflang="en" href="https://karamage.github.io/pr-verification-report/">
+<link rel="alternate" hreflang="ja" href="https://karamage.github.io/pr-verification-report/ja/">
+<link rel="alternate" hreflang="x-default" href="https://karamage.github.io/pr-verification-report/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pr-verification-report">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="pr-verification-report — CIが本当に確かめた範囲を、PRの先頭2行で読む。">
+<meta property="og:description" content="承認済みの検査一覧とCI・rubiconの実行記録を1件ずつ突き合わせ、未着・省略・旧SHAを見逃さないオフラインRust CLI。">
+<meta property="og:url" content="https://karamage.github.io/pr-verification-report/ja/">
+<meta property="og:image" content="https://karamage.github.io/pr-verification-report/og-image-ja.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pr-verification-report — CIが本当に確かめた範囲を、PRの先頭2行で読む。">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="pr-verification-report — CIが本当に確かめた範囲をPRの先頭2行で読むRust CLI">
+<meta name="twitter:description" content="承認済みの検査一覧と実行記録を正確なSHA・実行IDで突き合わせ、差し戻し・保留・人のレビューへを判定します。">
+<meta name="twitter:image" content="https://karamage.github.io/pr-verification-report/og-image-ja.png">
+
+<link rel="stylesheet" href="../assets/style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "pr-verification-report",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux",
+      "softwareVersion": "0.1.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://karamage.github.io/pr-verification-report/ja/",
+      "codeRepository": "https://github.com/karamage/pr-verification-report",
+      "programmingLanguage": "Rust",
+      "inLanguage": "ja",
+      "description": "承認済みの検査一覧とCI・rubiconの実行記録を正確なコミットSHA・実行ID・版で突き合わせ、未着や省略を分母から消さずにPRコメントとJSON v1を出力するオフラインRust CLI。"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "GitHubの必須ステータスチェックと何が違いますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ステータスチェックが示すのはジョブ単位の成否だけです。pr-verification-reportは承認済み一覧の全行を正確なSHAと実行IDで突き合わせ、省略された検査・実行0件のテスト・AIの申告との食い違いを分母から消さずに1つの必須チェックと先頭2行の要約にまとめます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "LLMやAPIキーは必要ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不要です。AI呼び出しもネットワーク通信も一切行わず、同じ入力から常に同じMarkdownとJSON v1を出力する完全オフラインのRust CLIです。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "rubiconがなくても使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "使えます。policy.jsonの入手先をtype: ciにすれば既存テストの件数だけで運用でき、JUnit XMLから変換するcollectors/junit-to-results.pyも同梱しています。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="./">
+      <img src="../favicon.svg" alt="" width="30" height="30">
+      <span>pr-verification-report</span>
+    </a>
+    <nav class="nav" aria-label="メインナビゲーション">
+      <a href="#interactive">出力の例</a>
+      <a href="#how-it-works">仕組み</a>
+      <a href="#ci">CI連携</a>
+      <a href="#security">安全性</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-gh" href="https://github.com/karamage/pr-verification-report">GitHub</a>
+      <a class="lang-switch" href="../" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="border-top:none;">
+    <div class="wrap">
+      <div class="eyebrow">Rust 1.74+ · 依存クレート2つ · AI不使用 · 完全オフライン</div>
+      <h1>CI が本当に確かめた範囲を、<br><span class="accent">PR の先頭 2 行</span>で読む。</h1>
+      <p class="lead">
+        AI が「確認しました」と言った範囲のうち、<strong>このコミットで結果を確かめられたのはどこか</strong>。残りは誰が引き取るのか。承認済みの検査一覧と CI・<code>rubicon</code> の実行記録を 1 件ずつ突き合わせ、未着や省略を分母から消さずに報告する CLI です。
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/karamage/pr-verification-report/blob/main/README.ja.md">GitHub で見る</a>
+        <a class="btn btn-secondary" href="#interactive">3つの判定例を見る</a>
+        <a class="btn btn-secondary" href="https://github.com/karamage/pr-verification-report/blob/main/docs/contract.md">入出力の契約仕様</a>
+      </div>
+
+      <div class="install-bar">
+        <code>cargo install --locked --git https://github.com/karamage/pr-verification-report</code>
+        <button class="copy-btn" type="button" data-copy="cargo install --locked --git https://github.com/karamage/pr-verification-report" data-copied="コピー済み">コピー</button>
+      </div>
+
+      <div class="demo-frame">
+        <img src="../assets/demo.gif" alt="pr-verification-report の動作例（差し戻し・保留・人のレビューへ）" width="960" height="490">
+      </div>
+      <p class="demo-caption">
+        リポジトリ同梱の <a href="https://github.com/karamage/pr-verification-report/tree/main/examples/csv-export"><code>examples/csv-export</code></a>（<code>before-fix</code> / <code>after-fix</code> / <code>all-pass</code>）の実出力に基づいています。
+      </p>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>なぜ検査一覧から数えるのか</h2>
+        <p>「届いた結果のうち全部が成功」は「必要な検査が全部成功」と同じではありません。結果だけを集計すると、省略や未着が分母から静かに消えます。</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <h3>省略や未着を分母から消さない</h3>
+          <p>Git 管理外での省略、時間切れ、中断、実行 0 件のテストも、すべて一覧の全行として表に残り、理由を書き分けます。</p>
+        </article>
+        <article class="card">
+          <h3>SHA・実行 ID・版を厳密照合</h3>
+          <p>完全なコミット SHA、再試行まで区別する <code>run</code>、一覧の <code>revision</code> が一致しない記録は不採用。古い反例で誤って差し戻しません。</p>
+        </article>
+        <article class="card">
+          <h3>AI の申告は判定を変えない</h3>
+          <p>AI の申告（実施・未実施）は CI の記録と並べて表示し、食い違いを可視化します。自己申告だけでマージ条件は緩みません。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="interactive">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>3 つの判定を先頭 2 行で把握</h2>
+        <p><code>examples/csv-export</code> の 3 ケースを切り替えると、先頭の判定・次の担当・終了コードの変化を確認できます。</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="判定シナリオ">
+        <button class="tab-btn" role="tab" id="tab-before-ja" aria-controls="panel-before-ja" aria-selected="true" type="button">
+          <span class="dot dot-red"></span> 修正前（終了 1・差し戻し）
+        </button>
+        <button class="tab-btn" role="tab" id="tab-after-ja" aria-controls="panel-after-ja" aria-selected="false" type="button">
+          <span class="dot dot-yellow"></span> 修正後（終了 3・保留）
+        </button>
+        <button class="tab-btn" role="tab" id="tab-pass-ja" aria-controls="panel-pass-ja" aria-selected="false" type="button">
+          <span class="dot dot-green"></span> 全確認（終了 0・人のレビューへ）
+        </button>
+      </div>
+
+      <div class="report-panel" role="tabpanel" id="panel-before-ja" aria-labelledby="tab-before-ja">
+        <div class="verdict-row">
+          <div class="verdict-title">
+            <span class="pill pill-red">差し戻し</span>
+            <span>必須5件中、確認済み1件・不一致2件・未確認2件</span>
+          </div>
+          <span class="pill pill-red">終了 1 · changes_requested</span>
+        </div>
+        <div class="owner-banner red">
+          <strong>実装担当</strong>　CSV-001 で <code>rows=1000</code> の期待値は <code>sync</code>、実測は <code>queue</code> です。実装か判定表を直し、同じ判定表で再実行してください。不一致はほかに1件、必須の未確認も2件あります。
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>要件・検査</th><th>AIの申告</th><th>実行記録</th><th>判定</th><th>根拠</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>CSV-001 / decision_conform</code></td><td>実施</td><td>CI · gate</td><td class="st-mismatch">不一致</td><td>10入力中1件で不一致（<code>rows=1000</code>: 期待 <code>sync</code> / 実測 <code>queue</code>）</td></tr>
+              <tr><td><code>CSV-001 / unit</code></td><td>申告なし</td><td>CI · tests</td><td class="st-mismatch">不一致</td><td>12件中1件でアサーション不一致（<code>csv-regression@1</code>）</td></tr>
+              <tr><td><code>RULER / ruler_diff</code></td><td>申告なし</td><td>CI · gate</td><td class="st-unverified">未確認</td><td>Git管理外のため差分検査を省略</td></tr>
+              <tr><td><code>RULER / ruler_lock</code></td><td>申告なし</td><td>CI · gate</td><td class="st-unverified">未確認</td><td><code>meta.lock</code> がないため照合を省略</td></tr>
+              <tr><td><code>CSV-001 / formal_proof</code></td><td>申告なし</td><td>CI · gate</td><td class="st-verified">確認済み</td><td>判定表3行を10入力で検査</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="report-foot">AI が「実施」と申告していても、CI が記録した具体的な反例（判定表 <code>mode</code> の 2 行目）で差し戻します。</p>
+      </div>
+
+      <div class="report-panel" role="tabpanel" id="panel-after-ja" aria-labelledby="tab-after-ja" hidden>
+        <div class="verdict-row">
+          <div class="verdict-title">
+            <span class="pill pill-yellow">保留</span>
+            <span>必須5件中、確認済み3件・不一致0件・未確認2件</span>
+          </div>
+          <span class="pill pill-yellow">終了 3 · hold</span>
+        </div>
+        <div class="owner-banner yellow">
+          <strong>CI担当</strong>　Git管理下で保護ファイルの差分と、承認済みの <code>meta.lock</code> との一致を確認してください。出力方式の照合は10入力で一致しました。
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>要件・検査</th><th>AIの申告</th><th>実行記録</th><th>判定</th><th>根拠</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>RULER / ruler_diff</code></td><td>申告なし</td><td>CI · gate</td><td class="st-unverified">未確認</td><td>Git管理外のため差分検査を省略</td></tr>
+              <tr><td><code>RULER / ruler_lock</code></td><td>申告なし</td><td>CI · gate</td><td class="st-unverified">未確認</td><td><code>meta.lock</code> がないため照合を省略</td></tr>
+              <tr><td><code>CSV-001 / formal_proof</code></td><td>申告なし</td><td>CI · gate</td><td class="st-verified">確認済み</td><td>判定表3行を10入力で検査</td></tr>
+              <tr><td><code>CSV-001 / decision_conform</code></td><td>実施</td><td>CI · gate</td><td class="st-verified">確認済み</td><td>10入力で一致。個別の実測値は記録なし</td></tr>
+              <tr><td><code>CSV-001 / unit</code></td><td>未実施</td><td>CI · tests</td><td class="st-verified">確認済み</td><td>12件実行・すべて成功</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="report-foot">不一致が 0 件でも、必須の保護検査 2 件が省略されているため終了 3 で保留し、次の行動を CI 担当へ渡します。</p>
+      </div>
+
+      <div class="report-panel" role="tabpanel" id="panel-pass-ja" aria-labelledby="tab-pass-ja" hidden>
+        <div class="verdict-row">
+          <div class="verdict-title">
+            <span class="pill pill-green">人のレビューへ</span>
+            <span>必須5件中、確認済み5件・不一致0件・未確認0件</span>
+          </div>
+          <span class="pill pill-green">終了 0 · ready_for_review</span>
+        </div>
+        <div class="owner-banner green">
+          <strong>レビュアー</strong>　対象外の項目（全件数の総当たり、CSV生成・配信、処理時間の改善）と変更の意図を確認してください。マージと本番反映を決めるのは人です。
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>要件・検査</th><th>AIの申告</th><th>実行記録</th><th>判定</th><th>根拠</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>CSV-001 / formal_proof</code></td><td>申告なし</td><td>CI · gate</td><td class="st-verified">確認済み</td><td>判定表3行を10入力で検査</td></tr>
+              <tr><td><code>CSV-001 / decision_conform</code></td><td>実施</td><td>CI · gate</td><td class="st-verified">確認済み</td><td>10入力で一致。個別の実測値は記録なし</td></tr>
+              <tr><td><code>RULER / ruler_diff</code></td><td>申告なし</td><td>CI · gate</td><td class="st-verified">確認済み</td><td>保護ファイルの変更なし</td></tr>
+              <tr><td><code>RULER / ruler_lock</code></td><td>申告なし</td><td>CI · gate</td><td class="st-verified">確認済み</td><td>固定した2件が <code>meta.lock</code> と一致</td></tr>
+              <tr><td><code>CSV-001 / unit</code></td><td>未実施</td><td>CI · tests</td><td class="st-verified">確認済み</td><td>12件実行・すべて成功</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="report-foot">このコミット SHA・実行 ID・一覧の版で必須 5 件すべてが確認済み。対象外の範囲も明示した上で人のレビューへ引き継ぎます。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>3 種類の入力と終了コード</h2>
+        <p>承認済み一覧・比較の基準・入手先ごとの実行記録を読み、Markdown と JSON v1 を決定論的に出力します。</p>
+      </div>
+
+      <pre><code>pr-verification-report \
+  --policy policy.json \
+  --context context.json \
+  --results results/ \
+  [--format markdown|json]</code></pre>
+
+      <div class="grid-3" style="margin-top: 1.25rem;">
+        <article class="card">
+          <h3><code>policy.json</code></h3>
+          <p>ベースブランチから読む承認済みの検査一覧。要件・検査種別・必須フラグ・担当・再実行手順・対象外を定義します。</p>
+        </article>
+        <article class="card">
+          <h3><code>context.json</code></h3>
+          <p>比較の基準。リポジトリ、PR 番号（ローカル再現は <code>null</code>）、完全な SHA、再試行まで区別する実行 ID、一覧の版、AI 申告を書きます。</p>
+        </article>
+        <article class="card">
+          <h3><code>results/*.json</code></h3>
+          <p>検査を実行したジョブが書く記録。<a href="https://github.com/karamage/rubicon"><code>rubicon</code></a> 0.2.0 用の <code>wrap-rubicon.sh</code> と JUnit 用の <code>junit-to-results.py</code> を同梱しています。</p>
+        </article>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 1.25rem;">
+        <table>
+          <thead>
+            <tr><th>条件</th><th>先頭</th><th>JSON <code>decision</code></th><th>終了コード</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>引数・一覧・基準の不正</td><td>レポートなし（標準エラーに短い理由）</td><td>なし</td><td><code>2</code></td></tr>
+            <tr><td>採用できた記録に不一致が 1 件以上（任意を含む）</td><td>差し戻し</td><td><code>changes_requested</code></td><td><code>1</code></td></tr>
+            <tr><td>不一致はないが、必須に未確認が 1 件以上</td><td>保留</td><td><code>hold</code></td><td><code>3</code></td></tr>
+            <tr><td>必須がすべて確認済み</td><td>人のレビューへ</td><td><code>ready_for_review</code></td><td><code>0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="ci">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>GitHub Actions への組み込み</h2>
+        <p><a href="https://github.com/karamage/pr-verification-report/blob/main/examples/github-actions/pr-verification.yml"><code>examples/github-actions/pr-verification.yml</code></a> の <code>ADAPT</code> 3 か所を合わせるだけで始められます。運用の理由は <a href="https://github.com/karamage/pr-verification-report/blob/main/docs/ci.md"><code>docs/ci.md</code></a> にまとめています。</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>一覧はベースブランチから取得</h3>
+          <p><code>git show origin/&lt;base&gt;:&lt;path&gt;</code> で読むため、PR 自身が必須検査を外して通すことはできません。</p>
+        </article>
+        <article class="card">
+          <h3>検査が落ちても必ず集計</h3>
+          <p>検査ステップに <code>continue-on-error: true</code>、集計に <code>if: always()</code> を付け、失敗時こそ残作業を可視化します。</p>
+        </article>
+        <article class="card">
+          <h3>古い実行で上書きしない PR コメント</h3>
+          <p>目印コメント <code>&lt;!-- pr-verification-report ... --&gt;</code> で 1 件だけ更新。投稿直前に <code>head.sha</code> を再確認します。</p>
+        </article>
+        <article class="card">
+          <h3>観察運用から段階的に必須化</h3>
+          <p>最初は既存のマージ条件を変えずに並行実行し、不具合 PR や省略 PR での挙動を確認してから必須チェックへ移行します。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>安全のために決めていること</h2>
+        <p>すべての結果ファイルを信用しない前提で設計し、敵対的入力テストと約 2,000 通りの破壊テストで検証しています。</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>実行・通信・AI 呼び出しをしない</h3>
+          <p>依存クレートは <code>serde</code> と <code>serde_json</code> の 2 つだけ。検査の実行、ネットワーク通信、PR への投稿やマージは行いません。</p>
+        </article>
+        <article class="card">
+          <h3>生ログや秘密情報を転載しない</h3>
+          <p>標準出力・標準エラー・環境変数はレポートにもエラーにも出しません。未知のメッセージは固定の分類名だけを出します。</p>
+        </article>
+        <article class="card">
+          <h3>出力の無害化</h3>
+          <p>改行・制御文字・双方向制御文字・ゼロ幅文字を除去し、Markdown 表区切り・HTML・バッククォート・メンションを無効化します。</p>
+        </article>
+        <article class="card">
+          <h3>厳格なパーサとサイズ上限</h3>
+          <p>重複キーを含む JSON を拒否し、<code>results/</code> 内のシンボリックリンクを追わず、1 件 10 MiB を上限に常に決定論的な出力を返します。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>よくある質問</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>GitHub の必須ステータスチェックと何が違いますか？</summary>
+          <p>ステータスチェックが示すのはジョブ単位の成否だけです。必須検査の省略、テスト 0 件での成功終了、AI の申告と CI の食い違いは表に出ません。<code>pr-verification-report</code> は承認済み一覧の全行を正確な SHA と実行 ID で突き合わせ、1 つの必須チェックと先頭 2 行の要約にまとめます。</p>
+        </details>
+        <details>
+          <summary>LLM や API キーは必要ですか？</summary>
+          <p>不要です。AI 呼び出しもネットワーク通信も一切行わず、完全オフラインで動作します。</p>
+        </details>
+        <details>
+          <summary>rubicon がなくても使えますか？</summary>
+          <p>使えます。入手先を <code>"type": "ci"</code> にすれば既存テストの件数だけで運用でき、JUnit XML 変換スクリプト <code>collectors/junit-to-results.py</code> も同梱しています。</p>
+        </details>
+        <details>
+          <summary>pr-risk-score や rubicon とどう組み合わせますか？</summary>
+          <p><a href="https://github.com/karamage/rubicon">rubicon</a> で仕様書と品質ゲートを形式検証し、<strong>pr-verification-report</strong> で承認済み一覧と CI 記録を突き合わせ、<a href="https://github.com/karamage/pr-risk-score">pr-risk-score</a> で高リスクな PR だけを人の詳細レビューへ振り分ける運用ができます。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="ecosystem">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>関連ツール</h2>
+        <p>AI 時代の PR 運用を補完し合うオープンソースツール群です。</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3><a href="https://github.com/karamage/pr-risk-score">pr-risk-score</a></h3>
+          <p>PR の差分を 0〜100 点でリスク採点（決定論的ベースライン + 上限付き AI 意味レビュー）。人が見るべき危ない PR だけを選別します。</p>
+        </article>
+        <article class="card">
+          <h3><a href="https://github.com/karamage/rubicon">rubicon</a></h3>
+          <p>Markdown 仕様書のリンター兼形式検証器。決定表・状態機械を証明し、改ざん防止付きの決定論的品質ゲートを実行します。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>MIT OR Apache-2.0 &copy; karamage</div>
+    <div class="footer-links">
+      <a href="https://github.com/karamage/pr-verification-report">GitHub</a>
+      <a href="https://github.com/karamage/pr-verification-report/blob/main/README.ja.md">README (JA)</a>
+      <a href="https://github.com/karamage/pr-verification-report/blob/main/docs/contract.md">契約仕様</a>
+      <a href="https://github.com/karamage/pr-verification-report/blob/main/docs/ci.md">CI ガイド</a>
+      <a href="https://github.com/karamage/pr-verification-report/blob/main/SECURITY.md">セキュリティ</a>
+      <a href="../llms.txt">llms.txt</a>
+      <a href="../" lang="en">English</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/app.js"></script>
+</body>
+</html>

@@ -3,13 +3,14 @@ name = "pr-verification-report"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.74"
-description = "Reconcile an approved check list with the records a CI run actually produced, and tell PR reviewers what is verified, what failed, and who owns the rest."
+description = "Verify what CI actually checked on pull requests — reconcile an approved check policy against CI and rubicon evidence in a deterministic offline Rust CLI."
 license = "MIT OR Apache-2.0"
 readme = "README.md"
+homepage = "https://karamage.github.io/pr-verification-report/"
 repository = "https://github.com/karamage/pr-verification-report"
 keywords = ["code-review", "ci", "verification", "pull-request", "rubicon"]
 categories = ["command-line-utilities", "development-tools"]
-exclude = ["/.github"]
+exclude = ["/.github", "/site", "/docs/demo", "/docs/demo.gif"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

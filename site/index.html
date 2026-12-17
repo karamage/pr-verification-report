@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pr-verification-report — Deterministic Pull Request Verification CLI for CI &amp; AI PRs</title>
+<meta name="description" content="Reconcile an approved check policy against what CI and rubicon actually recorded on this exact commit SHA. Never lose skipped, missing, or stale checks on AI-assisted pull requests. Offline Rust CLI for GitHub Actions.">
+<meta name="keywords" content="pr-verification-report, pull request verification, CI verification report, AI code review, GitHub Actions merge gate, deterministic CLI, Rust CLI, rubicon, JUnit XML, skipped tests, quality gate, DevSecOps, software verification">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0b111b">
+
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="canonical" href="https://karamage.github.io/pr-verification-report/">
+<link rel="alternate" hreflang="en" href="https://karamage.github.io/pr-verification-report/">
+<link rel="alternate" hreflang="ja" href="https://karamage.github.io/pr-verification-report/ja/">
+<link rel="alternate" hreflang="x-default" href="https://karamage.github.io/pr-verification-report/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pr-verification-report">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:title" content="pr-verification-report — Verify what CI actually checked. Never lose a skipped check.">
+<meta property="og:description" content="Policy-first pull request verification CLI in Rust. Reconcile CI &amp; rubicon evidence against an approved policy for the exact commit SHA and run attempt.">
+<meta property="og:url" content="https://karamage.github.io/pr-verification-report/">
+<meta property="og:image" content="https://karamage.github.io/pr-verification-report/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pr-verification-report — Verify what CI actually checked. Never lose a skipped check.">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="pr-verification-report — Deterministic PR Verification CLI for CI &amp; AI PRs">
+<meta name="twitter:description" content="See in the first 2 lines of a PR comment what CI verified on this commit, what failed with a counterexample, and who owns the rest.">
+<meta name="twitter:image" content="https://karamage.github.io/pr-verification-report/og-image.png">
+
+<link rel="stylesheet" href="assets/style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "pr-verification-report",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux",
+      "softwareVersion": "0.1.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://karamage.github.io/pr-verification-report/",
+      "codeRepository": "https://github.com/karamage/pr-verification-report",
+      "programmingLanguage": "Rust",
+      "description": "Offline deterministic Rust CLI that reconciles an approved pull-request check policy against CI and rubicon execution records for an exact commit SHA, run attempt, and policy revision.",
+      "keywords": "pull request verification, CI evidence, AI code review, GitHub Actions, quality gate, rubicon, JUnit XML, Rust CLI, deterministic"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How is pr-verification-report different from GitHub's required status checks?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GitHub status checks only show job-level exit codes. pr-verification-report starts from an approved policy list and reconciles every required and optional check against exact SHA, run attempt, and revision records so skipped checks, 0-test runs, timeouts, and discrepancies with AI claims never vanish from the denominator."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does pr-verification-report call an LLM or require API keys?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It makes zero LLM calls and zero network requests. It is a fully offline, deterministic Rust CLI with only two crate dependencies (serde and serde_json)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use pr-verification-report without rubicon?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Policy sources with type 'ci' read standard test-count records (executed, failed, skipped) from any test suite, including JUnit XML via the bundled collectors/junit-to-results.py script."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why display AI claims if they never change the verdict?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Showing AI claims beside CI evidence gives reviewers visibility when an agent claims a check ran while CI recorded a mismatch or missing result, without ever allowing self-reported text to weaken the merge gate."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="./">
+      <img src="favicon.svg" alt="" width="30" height="30">
+      <span>pr-verification-report</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#interactive">Examples</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#ci">GitHub Actions</a>
+      <a href="#security">Security</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-gh" href="https://github.com/karamage/pr-verification-report">GitHub</a>
+      <a class="lang-switch" href="ja/" lang="ja">日本語</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="border-top:none;">
+    <div class="wrap">
+      <div class="eyebrow">Rust 1.74+ · 2 deps · Zero LLM · Deterministic CLI</div>
+      <h1>Verify what CI <span class="accent">actually checked</span>.<br>Never lose a skipped check.</h1>
+      <p class="lead">
+        When an AI coding agent says <em>&ldquo;I verified this&rdquo;</em>, reconcile an approved check policy against real CI &amp; <code>rubicon</code> records for <strong>this exact commit SHA</strong>&mdash;and show reviewers what passed, what failed with a counterexample, and who owns the rest in the first two lines.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/karamage/pr-verification-report">View on GitHub</a>
+        <a class="btn btn-secondary" href="#interactive">Explore Verdicts</a>
+        <a class="btn btn-secondary" href="https://github.com/karamage/pr-verification-report/blob/main/examples/github-actions/pr-verification.yml">GitHub Actions Example</a>
+      </div>
+
+      <div class="install-bar">
+        <code>cargo install --locked --git https://github.com/karamage/pr-verification-report</code>
+        <button class="copy-btn" type="button" data-copy="cargo install --locked --git https://github.com/karamage/pr-verification-report" data-copied="Copied!">Copy</button>
+      </div>
+
+      <div class="demo-frame">
+        <img src="assets/demo.gif" alt="Terminal walkthrough of pr-verification-report showing Changes Requested (exit 1), Hold (exit 3), and Ready for Review (exit 0)" width="960" height="490">
+      </div>
+      <p class="demo-caption">
+        Rendered directly from real fixtures in <a href="https://github.com/karamage/pr-verification-report/tree/main/examples/csv-export"><code>examples/csv-export</code></a> (<code>before-fix</code>, <code>after-fix</code>, <code>all-pass</code>).
+      </p>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Why policy-first accounting?</h2>
+        <p>&ldquo;All reported checks passed&rdquo; is not the same as &ldquo;all required checks passed.&rdquo; Result-only summaries quietly erase missing evidence from the denominator.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Silent skips stay visible</h3>
+          <p>Protected-file checks skipped outside git, timed-out jobs, cancelled runs, and 0-test suites stay in the table with explicit reason codes instead of vanishing.</p>
+        </article>
+        <article class="card">
+          <h3>Exact SHA &amp; run binding</h3>
+          <p>Every record must match the full commit SHA (40/64 hex), retry-aware <code>run</code> ID, policy <code>revision</code>, and <code>source</code>. Stale counterexamples never pollute new runs.</p>
+        </article>
+        <article class="card">
+          <h3>AI claims &ne; proof</h3>
+          <p>AI self-reports (<code>ran</code> / <code>not_run</code>) are rendered side by side with CI evidence for transparency, but never alter a check status or merge verdict.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="interactive">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Three verdicts, readable in two lines</h2>
+        <p>Switch between the three real scenarios bundled in <code>examples/csv-export</code> to see how the top verdict, next owner, and exit code respond to real CI evidence.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Verification scenarios">
+        <button class="tab-btn" role="tab" id="tab-before" aria-controls="panel-before" aria-selected="true" type="button">
+          <span class="dot dot-red"></span> before-fix · exit 1
+        </button>
+        <button class="tab-btn" role="tab" id="tab-after" aria-controls="panel-after" aria-selected="false" type="button">
+          <span class="dot dot-yellow"></span> after-fix · exit 3
+        </button>
+        <button class="tab-btn" role="tab" id="tab-pass" aria-controls="panel-pass" aria-selected="false" type="button">
+          <span class="dot dot-green"></span> all-pass · exit 0
+        </button>
+      </div>
+
+      <div class="report-panel" role="tabpanel" id="panel-before" aria-labelledby="tab-before">
+        <div class="verdict-row">
+          <div class="verdict-title">
+            <span class="pill pill-red">CHANGES REQUESTED</span>
+            <span>5 required: 1 verified · 2 mismatch · 2 unverified</span>
+          </div>
+          <span class="pill pill-red">exit 1 · decision=changes_requested</span>
+        </div>
+        <div class="owner-banner red">
+          <strong>Implementer</strong> &mdash; In <code>CSV-001</code>, <code>rows=1000</code> expected <code>sync</code>, got <code>queue</code>. Fix the implementation or decision table and rerun. (1 additional mismatch and 2 required unverified checks remain.)
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Requirement / Check</th><th>AI Claim</th><th>Record</th><th>Status</th><th>Evidence</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>CSV-001 / decision_conform</code></td><td>ran</td><td>CI · gate</td><td class="st-mismatch">Mismatch</td><td>1 of 10 inputs failed (<code>rows=1000</code>: expected <code>sync</code>, got <code>queue</code>)</td></tr>
+              <tr><td><code>CSV-001 / unit</code></td><td>&mdash;</td><td>CI · tests</td><td class="st-mismatch">Mismatch</td><td>1 of 12 assertions failed (<code>csv-regression@1</code>)</td></tr>
+              <tr><td><code>RULER / ruler_diff</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-unverified">Unverified</td><td>Skipped: outside git repository</td></tr>
+              <tr><td><code>RULER / ruler_lock</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-unverified">Unverified</td><td>Skipped: missing <code>meta.lock</code></td></tr>
+              <tr><td><code>CSV-001 / formal_proof</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-verified">Verified</td><td>3 decision-table rows proved across 10 inputs</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="report-foot">Even though the agent claimed <code>decision_conform</code> ran, CI captured the exact counterexample on table <code>mode</code> row 2.</p>
+      </div>
+
+      <div class="report-panel" role="tabpanel" id="panel-after" aria-labelledby="tab-after" hidden>
+        <div class="verdict-row">
+          <div class="verdict-title">
+            <span class="pill pill-yellow">HOLD</span>
+            <span>5 required: 3 verified · 0 mismatch · 2 unverified</span>
+          </div>
+          <span class="pill pill-yellow">exit 3 · decision=hold</span>
+        </div>
+        <div class="owner-banner yellow">
+          <strong>CI Owner</strong> &mdash; Run protected-file diff under git and verify pinned files against approved <code>meta.lock</code>. Decision conformance matched on all 10 inputs.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Requirement / Check</th><th>AI Claim</th><th>Record</th><th>Status</th><th>Evidence</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>RULER / ruler_diff</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-unverified">Unverified</td><td>Skipped: outside git repository</td></tr>
+              <tr><td><code>RULER / ruler_lock</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-unverified">Unverified</td><td>Skipped: missing <code>meta.lock</code></td></tr>
+              <tr><td><code>CSV-001 / formal_proof</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-verified">Verified</td><td>3 decision-table rows proved across 10 inputs</td></tr>
+              <tr><td><code>CSV-001 / decision_conform</code></td><td>ran</td><td>CI · gate</td><td class="st-verified">Verified</td><td>10/10 inputs matched</td></tr>
+              <tr><td><code>CSV-001 / unit</code></td><td>not_run</td><td>CI · tests</td><td class="st-verified">Verified</td><td>12 executed, 0 failed, 0 skipped</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="report-foot">Zero failures does not mean ready to merge: 2 required RULER integrity checks were skipped, so exit 3 holds the PR and routes ownership to the CI Owner.</p>
+      </div>
+
+      <div class="report-panel" role="tabpanel" id="panel-pass" aria-labelledby="tab-pass" hidden>
+        <div class="verdict-row">
+          <div class="verdict-title">
+            <span class="pill pill-green">READY FOR REVIEW</span>
+            <span>5 required: 5 verified · 0 mismatch · 0 unverified</span>
+          </div>
+          <span class="pill pill-green">exit 0 · decision=ready_for_review</span>
+        </div>
+        <div class="owner-banner green">
+          <strong>Reviewer</strong> &mdash; Review out-of-scope items (exhaustive row brute-force, CSV delivery, latency tuning) and change intent. Humans still own merge &amp; release.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Requirement / Check</th><th>AI Claim</th><th>Record</th><th>Status</th><th>Evidence</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>CSV-001 / formal_proof</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-verified">Verified</td><td>3 decision-table rows proved across 10 inputs</td></tr>
+              <tr><td><code>CSV-001 / decision_conform</code></td><td>ran</td><td>CI · gate</td><td class="st-verified">Verified</td><td>10/10 inputs matched</td></tr>
+              <tr><td><code>RULER / ruler_diff</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-verified">Verified</td><td>No protected-file changes</td></tr>
+              <tr><td><code>RULER / ruler_lock</code></td><td>&mdash;</td><td>CI · gate</td><td class="st-verified">Verified</td><td>2 pinned files match <code>meta.lock</code></td></tr>
+              <tr><td><code>CSV-001 / unit</code></td><td>not_run</td><td>CI · tests</td><td class="st-verified">Verified</td><td>12 executed, 0 failed, 0 skipped</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="report-foot">Every required check is proven for this exact commit SHA, run attempt, and policy revision. Out-of-scope boundaries stay explicit for the human reviewer.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Three inputs, deterministic exit codes</h2>
+        <p>Feed an approved policy, run context, and per-source result JSON files. Get deterministic Markdown for PR comments and JSON v1 for automation.</p>
+      </div>
+
+      <pre><code>pr-verification-report \
+  --policy policy.json \
+  --context context.json \
+  --results results/ \
+  [--format markdown|json]</code></pre>
+
+      <div class="grid-3" style="margin-top: 1.25rem;">
+        <article class="card">
+          <h3><code>policy.json</code></h3>
+          <p>Approved check list read from the <strong>base branch</strong>: requirements, check kinds, <code>required</code>, <code>owner</code>, <code>rerun</code> commands, and <code>out_of_scope</code> boundaries.</p>
+        </article>
+        <article class="card">
+          <h3><code>context.json</code></h3>
+          <p>Run identity to verify against: repository, PR number (or <code>null</code> locally), full commit <code>sha</code>, retry-aware <code>run</code> ID, policy <code>revision</code>, and optional <code>ai_claims</code>.</p>
+        </article>
+        <article class="card">
+          <h3><code>results/*.json</code></h3>
+          <p>Records written by the executing jobs: <a href="https://github.com/karamage/rubicon"><code>rubicon</code></a> 0.2.0 JSON via <code>collectors/wrap-rubicon.sh</code> or JUnit XML via <code>collectors/junit-to-results.py</code>.</p>
+        </article>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 1.25rem;">
+        <table>
+          <thead>
+            <tr><th>Condition</th><th>JSON <code>decision</code></th><th>Exit code</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Invalid CLI arguments, <code>policy.json</code>, or <code>context.json</code></td><td><em>(no report; short error on stderr)</em></td><td><code>2</code></td></tr>
+            <tr><td>&ge; 1 confirmed mismatch (including optional checks)</td><td><code>changes_requested</code></td><td><code>1</code></td></tr>
+            <tr><td>0 mismatches, &ge; 1 required check unverified</td><td><code>hold</code></td><td><code>3</code></td></tr>
+            <tr><td>All required checks verified</td><td><code>ready_for_review</code></td><td><code>0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="ci">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Built for GitHub Actions</h2>
+        <p>Drop in <a href="https://github.com/karamage/pr-verification-report/blob/main/examples/github-actions/pr-verification.yml"><code>examples/github-actions/pr-verification.yml</code></a> and adapt 3 lines. Designed to stay safe even on failing or racing workflows.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Base-branch policy protection</h3>
+          <p>Reads <code>policy.json</code> via <code>git show origin/&lt;base&gt;:&lt;path&gt;</code> so a PR cannot remove its own required checks before reporting.</p>
+        </article>
+        <article class="card">
+          <h3>Always collect, even on failure</h3>
+          <p>Check steps use <code>continue-on-error: true</code> and reporting runs under <code>if: always()</code> so crashed jobs still produce a full ledger.</p>
+        </article>
+        <article class="card">
+          <h3>Race-safe sticky PR comment</h3>
+          <p>Updates a single comment keyed by <code>&lt;!-- pr-verification-report ... --&gt;</code> and re-checks PR <code>head.sha</code> before writing so older runs never clobber newer ones.</p>
+        </article>
+        <article class="card">
+          <h3>Observation-first rollout</h3>
+          <p>Start in parallel without changing branch protection, verify real PRs against buggy/skipped/passing cases, then enforce exit 0 as a required status check.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Security &amp; trust model</h2>
+        <p>Every result file is treated as untrusted input. Hardened by dedicated hostile-input tests and ~2,000 mutation cases.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Zero execution, zero network, zero LLM</h3>
+          <p>Pure offline Rust binary with only 2 dependencies (<code>serde</code>, <code>serde_json</code>). Never runs PR code, calls APIs, or posts/merges PRs.</p>
+        </article>
+        <article class="card">
+          <h3>No secret or raw-log leakage</h3>
+          <p>Raw tool stdout/stderr and environment variables are never copied into Markdown, JSON, warnings, or stderr. Unknown tool messages map to fixed category labels.</p>
+        </article>
+        <article class="card">
+          <h3>Hostile-string neutralization</h3>
+          <p>Strips newlines, control, bidi, and zero-width chars; escapes Markdown table pipes, backticks, HTML, entities, and neutralizes <code>@mentions</code>.</p>
+        </article>
+        <article class="card">
+          <h3>Strict parser &amp; filesystem bounds</h3>
+          <p>Rejects duplicate JSON keys and unknown fields, never follows symlinks under <code>results/</code>, caps result files at 10 MiB, and emits byte-identical output.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>How is this different from GitHub&rsquo;s required status checks?</summary>
+          <p>Status checks only report whether a job exited 0. They cannot tell reviewers that a required check was silently skipped, that a runner exited 0 with 0 tests executed, or that an AI agent&rsquo;s claim conflicts with CI. <code>pr-verification-report</code> reconciles every declared policy check against exact SHA/run evidence and produces one required check plus a 2-line PR summary.</p>
+        </details>
+        <details>
+          <summary>Does pr-verification-report call an LLM or require API keys?</summary>
+          <p>No. Zero LLM calls, zero network calls, zero API keys. Same inputs always produce identical Markdown and JSON v1 output.</p>
+        </details>
+        <details>
+          <summary>Can I use it without rubicon?</summary>
+          <p>Yes. Configure sources with <code>"type": "ci"</code> and feed standard test-count JSON (or convert JUnit XML with the bundled <code>collectors/junit-to-results.py</code>).</p>
+        </details>
+        <details>
+          <summary>What language is the CLI output in?</summary>
+          <p>In <code>0.1.0</code>, rendered Markdown prose and per-check <code>summary</code> fields are in Japanese, while <code>--format json</code> provides language-neutral machine keys (<code>decision</code>, <code>status</code>, <code>reason</code>, <code>counts</code>, <code>cases</code>) for automated gates and dashboards.</p>
+        </details>
+        <details>
+          <summary>How does it pair with rubicon and pr-risk-score?</summary>
+          <p><a href="https://github.com/karamage/rubicon">rubicon</a> proves Markdown specs and runs deterministic quality gates; <strong>pr-verification-report</strong> reconciles rubicon and CI evidence against an approved policy; and <a href="https://github.com/karamage/pr-risk-score">pr-risk-score</a> scores PR diffs 0&ndash;100 so humans focus on the riskiest pull requests.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="ecosystem">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Related tools</h2>
+        <p>Complementary open-source tools for deterministic spec verification and AI-era pull-request governance.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3><a href="https://github.com/karamage/pr-risk-score">pr-risk-score</a></h3>
+          <p>Risk-score pull requests 0&ndash;100 with an explainable deterministic baseline + bounded AI semantic review, so humans review only the risky PRs.</p>
+        </article>
+        <article class="card">
+          <h3><a href="https://github.com/karamage/rubicon">rubicon</a></h3>
+          <p>Markdown specification linter, formal decision-table &amp; state-machine verifier, and deterministic Quality Gate compiler for Spec-Driven Development.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>MIT OR Apache-2.0 &copy; karamage</div>
+    <div class="footer-links">
+      <a href="https://github.com/karamage/pr-verification-report">GitHub</a>
+      <a href="https://github.com/karamage/pr-verification-report/blob/main/docs/contract.md">Contract</a>
+      <a href="https://github.com/karamage/pr-verification-report/blob/main/docs/ci.md">CI Guide</a>
+      <a href="https://github.com/karamage/pr-verification-report/blob/main/SECURITY.md">Security</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="ja/" lang="ja">日本語</a>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

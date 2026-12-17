@@ -1,0 +1,55 @@
+# pr-verification-report
+
+> Verify what CI actually checked on every pull request — reconcile an approved check policy against CI and rubicon execution records so skipped, missing, or stale checks never vanish from the denominator.
+
+- Homepage (EN): https://karamage.github.io/pr-verification-report/
+- Homepage (JA): https://karamage.github.io/pr-verification-report/ja/
+- Repository: https://github.com/karamage/pr-verification-report
+- License: MIT OR Apache-2.0
+- Language: Rust (MSRV 1.74, 2 crate dependencies: serde & serde_json, zero LLM calls, 100% deterministic & offline)
+
+## What It Solves
+
+"All reported checks passed" is not the same as "all required checks passed." When checks are silently skipped, timed out, cancelled, ran 0 tests, or only claimed as run by an AI coding agent without CI evidence, naive aggregation drops them from the count.
+
+`pr-verification-report` starts from a pre-approved `policy.json` (read from the base branch in CI) and reconciles every required and optional check against records produced for the exact full commit SHA, retry-aware run ID, and policy revision. Reviewers see the decision, counts, and next owner in the first two lines of a PR comment.
+
+## CLI Usage
+
+```sh
+pr-verification-report --policy policy.json --context context.json --results results/ [--format markdown|json]
+```
+
+## Decisions & Exit Codes
+
+- `0` (`ready_for_review`): All required checks verified, zero mismatches. Hands off to human reviewer.
+- `1` (`changes_requested`): One or more confirmed mismatches (including optional checks), backed by assertion counts or verified rubicon counterexamples.
+- `3` (`hold`): Zero mismatches, one or more required checks unverified (`missing_source`, `missing_check`, `skipped`, `timeout`, `cancelled`, `execution_error`, `no_tests`, `wrong_sha`, `wrong_run`, `wrong_revision`, `wrong_source`, `invalid`, `duplicate`, `needs_review`).
+- `2`: Invalid CLI arguments, `policy.json`, or `context.json` (no report on stdout; short error on stderr).
+
+## Supported Evidence Sources & Collectors
+
+- **rubicon 0.2.0** (`rubicon gate <spec> --format json`) via `collectors/wrap-rubicon.sh`
+- **Existing CI test suites** (JUnit XML -> structured test counts) via `collectors/junit-to-results.py`
+- JSON Schemas: `schemas/policy.schema.json`, `schemas/context.schema.json`, `schemas/result.schema.json`, `schemas/report.schema.json`
+
+## Security & Trust Model
+
+- Never executes checks, calls an LLM, accesses the network, posts PR comments, approves, or merges.
+- Never copies raw tool logs, stdout/stderr, or environment variables into output or error messages.
+- Sanitizes untrusted strings (strips control/bidi/zero-width chars; neutralizes Markdown tables, HTML, backticks, and `@mentions`).
+- Refuses symlinks in `results/`, rejects duplicate JSON keys, caps result files at 10 MiB (`policy`/`context` at 1 MiB) and total checks at 500.
+
+## Key Links
+
+- [README (English)](https://github.com/karamage/pr-verification-report/blob/main/README.md)
+- [README (Japanese)](https://github.com/karamage/pr-verification-report/blob/main/README.ja.md)
+- [Input/Output Contract](https://github.com/karamage/pr-verification-report/blob/main/docs/contract.md)
+- [CI Integration Guide](https://github.com/karamage/pr-verification-report/blob/main/docs/ci.md)
+- [GitHub Actions Example](https://github.com/karamage/pr-verification-report/blob/main/examples/github-actions/pr-verification.yml)
+- [Acceptance Criteria](https://github.com/karamage/pr-verification-report/blob/main/docs/acceptance.md)
+
+## Related Tools
+
+- [rubicon](https://github.com/karamage/rubicon) — Markdown specification linter, formal decision-table/state-machine verifier, and deterministic Quality Gate compiler.
+- [pr-risk-score](https://github.com/karamage/pr-risk-score) — Risk-score pull requests 0–100 with an explainable deterministic baseline + bounded AI semantic review.
