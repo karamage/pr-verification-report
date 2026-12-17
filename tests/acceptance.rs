@@ -1,4 +1,4 @@
-//! Acceptance tests A–N of §9, on recorded rubicon 0.2.0 output. rubicon is
+//! Acceptance tests A–N of docs/acceptance.md, on recorded rubicon 0.2.0 output. rubicon is
 //! not needed to run them.
 
 mod common;
@@ -47,7 +47,7 @@ fn b_after_fix_is_held_and_tells_the_two_skips_apart() {
     assert_eq!(row(&r, "mode")["summary"], "10入力で一致。個別の実測値は記録なし");
     assert!(row(&r, "mode")["cases"].as_array().unwrap().iter().all(|c| c["actual"].is_null()));
 
-    // The header of §1.1, almost word for word.
+    // The same header as the after-fix example in the README.
     assert!(md.starts_with("**保留 ｜ 必須4件中、確認済み2件・不一致0件・未確認2件**\n\n**CI担当**　Git管理下で保護ファイルの差分と、承認済みの `meta.lock` との一致を確認してください。出力方式の照合は10入力で一致しました。"), "{md}");
     assert!(md.contains("**照合例**　入力 `rows=1000`、期待値 `sync`。この入力を含む10件の一致を記録。個別の実測値は保存されていません。"));
     assert!(md.contains("**再実行**　検証用環境で rubicon gate spec.md --format json（rubicon 0.2.0）。記録は実行 `42-7-1` の `gate` を参照。"));
@@ -151,7 +151,7 @@ fn f_a_claim_never_stands_in_for_a_missing_record() {
 }
 
 #[test]
-fn json_example_of_7_2_only_tests_arrived() {
+fn json_report_when_only_the_test_record_arrived() {
     let s = Scenario::new("7-2");
     s.policy(&policy5()).result("tests", &regression_pass());
     let (code, r, _) = s.report();

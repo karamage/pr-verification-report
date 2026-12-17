@@ -124,7 +124,7 @@ scripts/make-examples.sh       # examples/ の記録とレポートを作り直�
 scripts/check-schemas.py       # examples/ を schemas/ で検証する（jsonschema）
 ```
 
-受け入れ試験は [tests/acceptance.rs](tests/acceptance.rs) と [tests/hostile_input.rs](tests/hostile_input.rs) にあり、仕様の A〜N に対応しています。rubicon の出力は [fixtures/rubicon-0.2.0](fixtures/rubicon-0.2.0) に実物を保存しています。
+受け入れ試験は [tests/acceptance.rs](tests/acceptance.rs) と [tests/hostile_input.rs](tests/hostile_input.rs) にあり、条件と試験の対応は [docs/acceptance.md](docs/acceptance.md) にまとめています。rubicon の出力は [fixtures/rubicon-0.2.0](fixtures/rubicon-0.2.0) に実物を保存しています。
 
 ## ライセンス
 

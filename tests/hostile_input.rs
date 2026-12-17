@@ -1,4 +1,4 @@
-//! Acceptance test M (§9) and §8: secrets, table separators, HTML and
+//! Acceptance test M (docs/acceptance.md) and docs/ci.md: secrets, table separators, HTML and
 //! mentions in records never leak or break the report.
 
 mod common;

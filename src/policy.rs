@@ -1,4 +1,4 @@
-//! The approved check list (§4.1). Any defect is a configuration error.
+//! The approved check list (docs/contract.md, "policy.json"). Any defect is a configuration error.
 
 use std::collections::{HashMap, HashSet};
 
@@ -6,10 +6,10 @@ use serde_json::Value;
 
 use crate::fields::{check_text, err, index, is_id, FieldError, Obj};
 
-/// Upper bound on checks in one list (§4.4).
+/// Upper bound on checks in one list.
 pub const MAX_CHECKS: usize = 500;
 
-/// Check kinds the rubicon 0.2.0 adapter understands (§5.1).
+/// Check kinds the rubicon 0.2.0 adapter understands.
 pub const RUBICON_KINDS: [&str; 4] = ["formal_proof", "decision_conform", "ruler_diff", "ruler_lock"];
 
 #[derive(Debug, Clone)]

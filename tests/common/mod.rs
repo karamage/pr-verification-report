@@ -31,7 +31,8 @@ pub struct Scenario {
 }
 
 impl Scenario {
-    /// A fresh directory with the four-check list of §1 and the context of §4.2.
+    /// A fresh directory with the four-check list (A–D in docs/acceptance.md) and the
+    /// context of docs/contract.md.
     pub fn new(name: &str) -> Scenario {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("scenarios").join(name);
         let _ = fs::remove_dir_all(&dir);
@@ -140,7 +141,7 @@ pub fn gate_source() -> Value {
     })
 }
 
-/// The four checks of §1.
+/// The four checks used by A–D.
 pub fn policy4() -> Value {
     json!({
         "schema": 1, "revision": REVISION,
@@ -149,7 +150,7 @@ pub fn policy4() -> Value {
     })
 }
 
-/// The five checks of §4.1.
+/// The five checks used from E on, as in examples/csv-export/policy.json.
 pub fn policy5() -> Value {
     let mut p = policy4();
     p["sources"].as_array_mut().unwrap().push(json!({
@@ -173,7 +174,7 @@ pub fn counts(report: &Value, group: &str) -> (u64, u64, u64) {
 }
 
 /// Every Markdown table line has as many cells as its header, and the JSON
-/// rows appear in the Markdown table in the same order (§9 N).
+/// rows appear in the Markdown table in the same order (acceptance test N).
 pub fn assert_consistent(report: &Value, markdown: &str) {
     let mut header_cells = None;
     let mut subjects = Vec::new();

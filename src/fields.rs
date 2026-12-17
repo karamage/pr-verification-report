@@ -159,7 +159,7 @@ pub fn check_text(s: &str, max: usize) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// `[a-z][a-z0-9_-]{0,63}` (§4.1).
+/// `[a-z][a-z0-9_-]{0,63}` (docs/contract.md, "policy.json").
 pub fn is_id(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()

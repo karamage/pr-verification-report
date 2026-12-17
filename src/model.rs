@@ -20,7 +20,7 @@ impl Status {
     }
 }
 
-/// Why a row is not `verified` (§7.2).
+/// Why a row is not `verified` (docs/contract.md, "JSON v1 の出力").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Reason {
@@ -214,7 +214,7 @@ pub enum Part {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Next {
     pub owner: String,
-    /// Sentences without the final full stop, as in the JSON example of §7.2.
+    /// Sentences without the final full stop, as JSON v1 prints them.
     pub action: Vec<Part>,
     /// Extra sentences for Markdown only, e.g. what already passed.
     pub notes: Vec<Vec<Part>>,

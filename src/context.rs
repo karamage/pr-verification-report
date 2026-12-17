@@ -1,4 +1,4 @@
-//! What this run is compared against (§4.2).
+//! What this run is compared against (docs/contract.md, "context.json").
 
 use std::collections::BTreeMap;
 

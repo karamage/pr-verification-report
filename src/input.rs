@@ -1,4 +1,4 @@
-//! Reading input files under the limits of §4.4.
+//! Reading input files under the limits in docs/contract.md, "読み込みの規則".
 
 use std::fs::{self, File};
 use std::io::{self, Read};

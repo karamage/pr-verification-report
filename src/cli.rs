@@ -1,4 +1,4 @@
-//! Command line: arguments, input files, exit codes (§4, §6).
+//! Command line: arguments, input files, exit codes (README, docs/contract.md).
 
 use std::ffi::OsString;
 use std::io::Write;

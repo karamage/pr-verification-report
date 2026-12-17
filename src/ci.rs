@@ -1,4 +1,4 @@
-//! Reading converted results of existing CI tests (§5.2).
+//! Reading converted results of existing CI tests (docs/contract.md, "既存 CI の読み方").
 
 use std::collections::BTreeSet;
 

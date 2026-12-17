@@ -1,4 +1,4 @@
-//! Command-line contract of §4: required inputs, help, version, exit 2.
+//! Command-line contract: required inputs, help, version, exit 2.
 
 mod common;
 

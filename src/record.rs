@@ -1,4 +1,4 @@
-//! One result file per source, and whether it may be used (§4.3, §4.4).
+//! One result file per source, and whether it may be used (docs/contract.md, "results").
 
 use std::path::Path;
 
@@ -12,7 +12,7 @@ use crate::model::{Actor, Followup, Reason};
 use crate::policy::{Source, SourceType};
 use crate::verdict::Verdict;
 
-/// The only rubicon version whose output this build reads (§5.1).
+/// The only rubicon version whose output this build reads.
 pub const RUBICON_TOOL: &str = "rubicon 0.2.0";
 
 /// A record that matched this run and may be read.
@@ -49,7 +49,7 @@ fn adopt(value: &Value, source: &Source, ctx: &Context) -> Result<Record, Reject
         return Err(reject(Reason::Unsupported, "未対応の記録形式（schema）", Followup::Record));
     }
 
-    // Identity first, in the order of §4.4, so that a stale record is reported
+    // Identity first, in the documented order, so that a stale record is reported
     // as stale even when its other fields are also off.
     let id_source = o.string("source").map_err(broken)?;
     if id_source != source.id {

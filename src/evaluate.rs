@@ -1,4 +1,4 @@
-//! From the approved list, the context and the records to one report (§4.4, §6).
+//! From the approved list, the context and the records to one report (docs/contract.md, "PR 全体の判定").
 
 use std::path::Path;
 
@@ -151,7 +151,7 @@ fn unlisted_files(dir: &Path, policy: &Policy) -> usize {
         .count()
 }
 
-/// Display order (§7.1): mismatch, required unverified, optional unverified,
+/// Display order (docs/contract.md, "JSON v1 の出力"): mismatch, required unverified, optional unverified,
 /// verified. The sort is stable, so declaration order holds within a group.
 fn group(r: &Row) -> u8 {
     match (r.status, r.required) {

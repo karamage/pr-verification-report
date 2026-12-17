@@ -2,8 +2,8 @@
 //!
 //! `serde_json::Value` silently keeps the last of two duplicate keys, and the
 //! messages of `serde_json::Error` quote the offending input. Both are wrong for
-//! this tool: a duplicate key is a malformed record (§4.4), and no error or
-//! warning may repeat input text (§8). This module parses with a visitor that
+//! this tool: a duplicate key is a malformed record, and no error or warning
+//! may repeat input text (docs/contract.md, "読み込みの規則"). This module parses with a visitor that
 //! rejects duplicate keys and reports failures as a line and column only.
 
 use std::fmt;

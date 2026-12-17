@@ -1,4 +1,4 @@
-//! Markdown and JSON v1 (§7). Both are rendered from the same `Report`, so
+//! Markdown and JSON v1 (docs/contract.md). Both are rendered from the same `Report`, so
 //! decision, counts, row order and exit code cannot disagree.
 
 use std::fmt::Write as _;

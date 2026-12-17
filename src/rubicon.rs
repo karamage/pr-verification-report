@@ -1,4 +1,5 @@
-//! Reading `rubicon gate --format json` output of rubicon 0.2.0 (§5.1).
+//! Reading `rubicon gate --format json` output of rubicon 0.2.0 (docs/contract.md,
+//! "rubicon 0.2.0 の読み方").
 //!
 //! Only fixed message formats are interpreted. Anything else is reported as a
 //! category ("理由の記録なし", "反例を特定できない"), never quoted, because
