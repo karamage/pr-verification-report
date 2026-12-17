@@ -29,7 +29,7 @@ fn hostile_gate() -> Value {
             }
         }
     }
-    p["proof"]["decisions"][0]["doc"] = json!(format!("{SECRET}"));
+    p["proof"]["decisions"][0]["doc"] = json!(SECRET);
     g
 }
 
