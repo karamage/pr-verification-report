@@ -1,0 +1,131 @@
+# Example: run rubicon and an existing test suite on a pull request, then
+# report with pr-verification-report. Copy to .github/workflows/ and adapt the
+# steps marked ADAPT. See docs/ci.md for the reasoning behind each step.
+name: pr-verification
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write # only for the PR comment step
+
+concurrency:
+  group: pr-verification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PVR_VERSION: v0.1.0 # pin the report tool and its collectors
+  POLICY_PATH: .github/verification/policy.json # ADAPT
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The approved list comes from the base branch, never from the PR.
+      # A PR that edits the list is reported against the list it wants to change.
+      - name: Fix this run's identity
+        id: ids
+        run: |
+          mkdir -p "$RUNNER_TEMP/pvr/results"
+          git show "origin/${{ github.base_ref }}:$POLICY_PATH" > "$RUNNER_TEMP/pvr/policy.json"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "run=${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+          echo "revision=$(jq -r .revision "$RUNNER_TEMP/pvr/policy.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Install tools
+        run: |
+          cargo install --locked --git https://github.com/karamage/pr-verification-report --tag "$PVR_VERSION"
+          cargo install --locked --git https://github.com/karamage/rubicon --tag v0.2.0
+          git clone --depth 1 --branch "$PVR_VERSION" https://github.com/karamage/pr-verification-report "$RUNNER_TEMP/pvr-src"
+
+      # Checks may fail; their records are still collected below.
+      - name: rubicon gate
+        id: gate
+        continue-on-error: true
+        run: |
+          set +e
+          rubicon gate spec.md --format json > "$RUNNER_TEMP/pvr/gate-out.json" # ADAPT
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Existing tests
+        continue-on-error: true
+        run: npm test -- --reporter=junit --reporter-option output=reports/csv-regression.xml # ADAPT
+
+      - name: Collect records
+        if: always()
+        env:
+          SHA: ${{ steps.ids.outputs.sha }}
+          RUN: ${{ steps.ids.outputs.run }}
+          REVISION: ${{ steps.ids.outputs.revision }}
+          GATE_CODE: ${{ steps.gate.outputs.code }}
+        run: |
+          c="$RUNNER_TEMP/pvr-src/collectors"
+          r="$RUNNER_TEMP/pvr/results"
+          if [ -n "$GATE_CODE" ]; then
+            "$c/wrap-rubicon.sh" gate "$SHA" "$RUN" "$REVISION" "$GATE_CODE" \
+              "$RUNNER_TEMP/pvr/gate-out.json" > "$r/gate.json"
+          fi
+          python3 "$c/junit-to-results.py" --source tests --sha "$SHA" --run "$RUN" \
+            --revision "$REVISION" --tool csv-regression@1 \
+            --check "regression=reports/csv-regression.xml" > "$r/tests.json" # ADAPT
+
+      - name: Report
+        id: report
+        if: always()
+        env:
+          SHA: ${{ steps.ids.outputs.sha }}
+          RUN: ${{ steps.ids.outputs.run }}
+          REVISION: ${{ steps.ids.outputs.revision }}
+        run: |
+          d="$RUNNER_TEMP/pvr"
+          jq -n --arg repo "$GITHUB_REPOSITORY" --argjson pr "${{ github.event.pull_request.number }}" \
+            --arg sha "$SHA" --arg run "$RUN" --arg revision "$REVISION" \
+            '{schema: 1, repository: $repo, pr: $pr, sha: $sha, run: $run, revision: $revision}' > "$d/context.json"
+          set +e
+          pr-verification-report --policy "$d/policy.json" --context "$d/context.json" \
+            --results "$d/results" --format json > "$d/report.json"
+          pr-verification-report --policy "$d/policy.json" --context "$d/context.json" \
+            --results "$d/results" > "$d/report.md"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          cat "$d/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-verification-${{ steps.ids.outputs.run }}
+          path: ${{ runner.temp }}/pvr/report.json
+
+      # One comment per PR, updated in place. A run that is no longer about
+      # the PR's head leaves the comment to the newer run.
+      - name: Comment on the PR
+        if: always() && steps.report.outputs.code != '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
+          if [ "$current" != "$HEAD" ]; then
+            echo "The PR moved on; a newer run will report."
+            exit 0
+          fi
+          body="$RUNNER_TEMP/pvr/report.md"
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.body | contains("<!-- pr-verification-report ")) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F "body=@$body" > /dev/null
+          else
+            gh pr comment "$PR" --body-file "$body"
+          fi
+
+      # Only "ready for review" (exit 0) passes. Make this job a required
+      # status check so a run that never starts cannot pass either.
+      - name: Gate on the decision
+        if: always()
+        run: exit "${{ steps.report.outputs.code || 2 }}"

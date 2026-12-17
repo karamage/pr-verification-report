@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schemas/policy.schema.json",
+  "schema": 1,
+  "revision": "csv-v1",
+  "out_of_scope": ["全件数の総当たり", "CSV生成・配信", "処理時間の改善"],
+  "sources": [
+    {
+      "id": "gate",
+      "type": "rubicon",
+      "gate": "csv-export",
+      "rerun": "検証用環境で rubicon gate spec.md --format json",
+      "checks": [
+        {"id": "table", "requirement": "CSV-001", "kind": "formal_proof", "required": true, "owner": "仕様担当"},
+        {"id": "mode", "requirement": "CSV-001", "kind": "decision_conform", "required": true, "owner": "実装担当"},
+        {"id": "diff", "requirement": "RULER", "kind": "ruler_diff", "required": true, "owner": "CI担当"},
+        {"id": "lock", "requirement": "RULER", "kind": "ruler_lock", "required": true, "owner": "CI担当"}
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "ci",
+      "rerun": "既存CIの csv-regression ジョブを再実行",
+      "checks": [
+        {"id": "regression", "requirement": "CSV-001", "kind": "unit", "required": true, "owner": "実装担当"}
+      ]
+    }
+  ]
+}

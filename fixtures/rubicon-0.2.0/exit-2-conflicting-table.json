@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "spec": "spec.meta",
+  "compiled": false,
+  "errors": 1,
+  "warnings": 0,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E0511",
+      "message": "conflicting rows in decision table `mode`",
+      "span": {
+        "start": 679,
+        "end": 703
+      },
+      "label": "also matches and produces `queue`",
+      "secondary": [
+        {
+          "start": 645,
+          "end": 672
+        },
+        "first matched here (produces `sync`)"
+      ],
+      "help": "make row patterns disjoint, or declare `policy first_match` if top-to-bottom priority is intended",
+      "notes": [
+        "ambiguous witness: (rows: 1001)"
+      ],
+      "file": "spec.meta",
+      "line": 20,
+      "column": 7
+    }
+  ]
+}

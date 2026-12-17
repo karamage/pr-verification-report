@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "repository": "example/saas",
+  "pr": 42,
+  "sha": "0123456789abcdef0123456789abcdef01234567",
+  "run": "42-7-1",
+  "revision": "csv-v1",
+  "ai_claims": {"mode": "ran", "regression": "not_run"}
+}

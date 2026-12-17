@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/karamage/pr-verification-report/schemas/context.schema.json",
+  "title": "pr-verification-report context (what this run is compared against)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "repository",
+    "pr",
+    "sha",
+    "run",
+    "revision"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Ignored by the CLI; lets editors find this schema."
+    },
+    "schema": {
+      "const": 1
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}$"
+    },
+    "pr": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "null only for local reproduction."
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+      "description": "Full SHA of the commit CI checked."
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:/+-]{1,128}$",
+      "description": "Unique per run and attempt, e.g. run_id-run_attempt."
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Must equal the policy revision."
+    },
+    "ai_claims": {
+      "type": "object",
+      "description": "Check id to claim. Unknown ids and other values are ignored with a warning.",
+      "additionalProperties": {
+        "enum": [
+          "ran",
+          "not_run"
+        ]
+      }
+    }
+  }
+}

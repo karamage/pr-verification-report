@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        toolchain: [stable, "1.74"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+        if: matrix.toolchain == 'stable'
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        if: matrix.toolchain == 'stable'
+      - run: cargo test --locked
+
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Examples are reproducible from fixtures and collectors
+        run: |
+          scripts/make-examples.sh
+          git diff --exit-code examples/
+      - name: Examples satisfy the JSON schemas
+        run: |
+          python3 -m pip install --quiet "jsonschema>=3.2,<5"
+          scripts/check-schemas.py

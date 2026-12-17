@@ -1,0 +1,196 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/karamage/pr-verification-report/schemas/policy.schema.json",
+  "title": "pr-verification-report policy (approved check list)",
+  "description": "Editor aid. The CLI is the authority: it also rejects duplicate ids across sources, duplicate (requirement, kind) pairs within a source, lists without a required check, and more than 500 checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "revision",
+    "out_of_scope",
+    "sources"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Ignored by the CLI; lets editors find this schema."
+    },
+    "schema": {
+      "const": 1
+    },
+    "revision": {
+      "$ref": "#/definitions/text200",
+      "description": "Identifies the approved list; change it whenever the list changes."
+    },
+    "out_of_scope": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/text500"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/source"
+      }
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+      }
+    },
+    "text64": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/text"
+        },
+        {
+          "maxLength": 64
+        }
+      ]
+    },
+    "text100": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/text"
+        },
+        {
+          "maxLength": 100
+        }
+      ]
+    },
+    "text200": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/text"
+        },
+        {
+          "maxLength": 200
+        }
+      ]
+    },
+    "text500": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/text"
+        },
+        {
+          "maxLength": 500
+        }
+      ]
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "requirement",
+        "kind",
+        "required",
+        "owner"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "requirement": {
+          "$ref": "#/definitions/text100"
+        },
+        "kind": {
+          "$ref": "#/definitions/text64"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "false means the check may be skipped; a mismatch still sends the PR back."
+        },
+        "owner": {
+          "$ref": "#/definitions/text100"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "rerun",
+        "checks"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "type": {
+          "enum": [
+            "rubicon",
+            "ci"
+          ]
+        },
+        "gate": {
+          "$ref": "#/definitions/text200"
+        },
+        "rerun": {
+          "$ref": "#/definitions/text500"
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/check"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "gate"
+          ],
+          "properties": {
+            "id": true,
+            "type": {
+              "const": "rubicon"
+            },
+            "gate": true,
+            "rerun": true,
+            "checks": {
+              "items": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "formal_proof",
+                      "decision_conform",
+                      "ruler_diff",
+                      "ruler_lock"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": true,
+            "type": {
+              "const": "ci"
+            },
+            "rerun": true,
+            "checks": true
+          }
+        }
+      ]
+    }
+  }
+}

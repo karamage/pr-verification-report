@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/karamage/pr-verification-report/schemas/result.schema.json",
+  "title": "pr-verification-report result record (results/<source-id>.json)",
+  "description": "Written by the job that ran the checks. A record that fails these rules is not adopted; its rows become unverified.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "sha", "run", "revision", "actor", "tool", "payload"],
+  "properties": {
+    "schema": {"const": 1},
+    "source": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+    "sha": {"type": "string"},
+    "run": {"type": "string"},
+    "revision": {"type": "string"},
+    "actor": {"enum": ["ai", "ci", "human"]},
+    "tool": {"type": "string", "minLength": 1, "maxLength": 200},
+    "exit_code": {"type": "integer", "description": "Required for rubicon records: the real exit code of rubicon gate."},
+    "payload": {
+      "type": "object",
+      "description": "rubicon: the stdout of `rubicon gate <spec> --format json` as an object. ci: {\"checks\": [...]}."
+    }
+  },
+  "definitions": {
+    "ci_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checks"],
+      "properties": {
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "status"],
+            "properties": {
+              "id": {"type": "string"},
+              "status": {"enum": ["pass", "fail", "skip", "cancelled", "timeout", "error"]},
+              "executed": {"type": "integer", "minimum": 0},
+              "failed": {"type": "integer", "minimum": 0},
+              "skipped": {"type": "integer", "minimum": 0},
+              "cases": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "input": {"type": ["string", "null"]},
+                    "expected": {"type": ["string", "null"]},
+                    "actual": {"type": ["string", "null"]}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": {"required": ["tool"], "properties": {"tool": {"pattern": "^rubicon "}}},
+  "then": {"required": ["exit_code"]},
+  "else": {"properties": {"payload": {"$ref": "#/definitions/ci_payload"}}}
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/karamage/pr-verification-report/schemas/report.schema.json",
+  "title": "pr-verification-report JSON report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "repository", "pr", "sha", "run", "revision", "decision", "next", "counts", "checks", "out_of_scope", "warnings"],
+  "properties": {
+    "schema": {"const": 1},
+    "repository": {"type": "string"},
+    "pr": {"type": ["integer", "null"]},
+    "sha": {"type": "string"},
+    "run": {"type": "string"},
+    "revision": {"type": "string"},
+    "decision": {"enum": ["changes_requested", "hold", "ready_for_review"]},
+    "next": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "action"],
+      "properties": {"owner": {"type": "string"}, "action": {"type": "string"}}
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "optional"],
+      "properties": {"required": {"$ref": "#/definitions/tally"}, "optional": {"$ref": "#/definitions/tally"}}
+    },
+    "checks": {"type": "array", "items": {"$ref": "#/definitions/row"}},
+    "out_of_scope": {"type": "array", "items": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "definitions": {
+    "tally": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verified", "mismatch", "unverified"],
+      "properties": {
+        "verified": {"type": "integer", "minimum": 0},
+        "mismatch": {"type": "integer", "minimum": 0},
+        "unverified": {"type": "integer", "minimum": 0}
+      }
+    },
+    "value": {"type": ["string", "null"]},
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "requirement", "kind", "required", "source", "owner", "ai_claim", "actor", "tool", "status", "reason", "cases", "omitted", "summary", "rerun"],
+      "properties": {
+        "id": {"type": "string"},
+        "requirement": {"type": "string"},
+        "kind": {"type": "string"},
+        "required": {"type": "boolean"},
+        "source": {"type": "string"},
+        "owner": {"type": "string"},
+        "ai_claim": {"enum": ["ran", "not_run", null]},
+        "actor": {"enum": ["ai", "ci", "human", null]},
+        "tool": {"type": ["string", "null"]},
+        "status": {"enum": ["verified", "mismatch", "unverified"]},
+        "reason": {
+          "enum": [null, "counterexample", "assertion_failed", "missing_source", "missing_check", "duplicate", "invalid",
+                   "unsupported", "wrong_source", "wrong_sha", "wrong_run", "wrong_revision", "skipped", "cancelled",
+                   "timeout", "execution_error", "no_tests", "warning", "needs_review"]
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["input", "expected", "actual"],
+            "properties": {"input": {"$ref": "#/definitions/value"}, "expected": {"$ref": "#/definitions/value"}, "actual": {"$ref": "#/definitions/value"}}
+          }
+        },
+        "omitted": {"type": "integer", "minimum": 0},
+        "summary": {"type": "string"},
+        "rerun": {"type": "string"}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "verified"}}}, "then": {"properties": {"reason": {"const": null}}}},
+        {"if": {"properties": {"status": {"const": "mismatch"}}}, "then": {"properties": {"reason": {"enum": ["counterexample", "assertion_failed"]}}}}
+      ]
+    }
+  }
+}

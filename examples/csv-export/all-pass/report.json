@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "repository": "example/saas",
+  "pr": 42,
+  "sha": "fedcba9876543210fedcba9876543210fedcba98",
+  "run": "43-1-1",
+  "revision": "csv-v1",
+  "decision": "ready_for_review",
+  "next": {
+    "owner": "レビュアー",
+    "action": "対象外の項目と変更の意図を確認してください"
+  },
+  "counts": {
+    "required": {
+      "verified": 5,
+      "mismatch": 0,
+      "unverified": 0
+    },
+    "optional": {
+      "verified": 0,
+      "mismatch": 0,
+      "unverified": 0
+    }
+  },
+  "checks": [
+    {
+      "id": "table",
+      "requirement": "CSV-001",
+      "kind": "formal_proof",
+      "required": true,
+      "source": "gate",
+      "owner": "仕様担当",
+      "ai_claim": null,
+      "actor": "ci",
+      "tool": "rubicon 0.2.0",
+      "status": "verified",
+      "reason": null,
+      "cases": [],
+      "omitted": 0,
+      "summary": "判定表3行を10入力で検査",
+      "rerun": "検証用環境で rubicon gate spec.md --format json"
+    },
+    {
+      "id": "mode",
+      "requirement": "CSV-001",
+      "kind": "decision_conform",
+      "required": true,
+      "source": "gate",
+      "owner": "実装担当",
+      "ai_claim": "ran",
+      "actor": "ci",
+      "tool": "rubicon 0.2.0",
+      "status": "verified",
+      "reason": null,
+      "cases": [
+        {
+          "input": "rows=1",
+          "expected": "sync",
+          "actual": null
+        },
+        {
+          "input": "rows=2",
+          "expected": "sync",
+          "actual": null
+        },
+        {
+          "input": "rows=998",
+          "expected": "sync",
+          "actual": null
+        },
+        {
+          "input": "rows=999",
+          "expected": "sync",
+          "actual": null
+        },
+        {
+          "input": "rows=1000",
+          "expected": "sync",
+          "actual": null
+        },
+        {
+          "input": "rows=1001",
+          "expected": "queue",
+          "actual": null
+        },
+        {
+          "input": "rows=1002",
+          "expected": "queue",
+          "actual": null
+        },
+        {
+          "input": "rows=50000",
+          "expected": "queue",
+          "actual": null
+        },
+        {
+          "input": "rows=99999",
+          "expected": "queue",
+          "actual": null
+        },
+        {
+          "input": "rows=100000",
+          "expected": "queue",
+          "actual": null
+        }
+      ],
+      "omitted": 0,
+      "summary": "10入力で一致。個別の実測値は記録なし",
+      "rerun": "検証用環境で rubicon gate spec.md --format json"
+    },
+    {
+      "id": "diff",
+      "requirement": "RULER",
+      "kind": "ruler_diff",
+      "required": true,
+      "source": "gate",
+      "owner": "CI担当",
+      "ai_claim": null,
+      "actor": "ci",
+      "tool": "rubicon 0.2.0",
+      "status": "verified",
+      "reason": null,
+      "cases": [],
+      "omitted": 0,
+      "summary": "保護ファイルの変更なし",
+      "rerun": "検証用環境で rubicon gate spec.md --format json"
+    },
+    {
+      "id": "lock",
+      "requirement": "RULER",
+      "kind": "ruler_lock",
+      "required": true,
+      "source": "gate",
+      "owner": "CI担当",
+      "ai_claim": null,
+      "actor": "ci",
+      "tool": "rubicon 0.2.0",
+      "status": "verified",
+      "reason": null,
+      "cases": [],
+      "omitted": 0,
+      "summary": "固定した2件が meta.lock と一致",
+      "rerun": "検証用環境で rubicon gate spec.md --format json"
+    },
+    {
+      "id": "regression",
+      "requirement": "CSV-001",
+      "kind": "unit",
+      "required": true,
+      "source": "tests",
+      "owner": "実装担当",
+      "ai_claim": "not_run",
+      "actor": "ci",
+      "tool": "csv-regression@1",
+      "status": "verified",
+      "reason": null,
+      "cases": [],
+      "omitted": 0,
+      "summary": "12件実行・すべて成功",
+      "rerun": "既存CIの csv-regression ジョブを再実行"
+    }
+  ],
+  "out_of_scope": [
+    "全件数の総当たり",
+    "CSV生成・配信",
+    "処理時間の改善"
+  ],
+  "warnings": []
+}

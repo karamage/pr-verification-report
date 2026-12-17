@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "source": "gate",
+  "sha": "0123456789abcdef0123456789abcdef01234567",
+  "run": "42-7-1",
+  "revision": "csv-v1",
+  "actor": "ci",
+  "tool": "rubicon 0.2.0",
+  "exit_code": 0,
+  "payload": {
+    "schema": 1,
+    "spec": "spec.meta",
+    "gate": "csv-export",
+    "tier": "standard",
+    "base": "HEAD",
+    "protected": [
+      "spec.meta",
+      "meta.lock",
+      "spec.md"
+    ],
+    "passed": true,
+    "counts": {
+      "pass": 2,
+      "fail": 0,
+      "warn": 0,
+      "skip": 2
+    },
+    "duration_ms": 53,
+    "proof": {
+      "requires_exhaustive": false,
+      "types_checked": 2,
+      "functions_checked": 0,
+      "laws": [],
+      "decisions": [
+        {
+          "name": "mode",
+          "doc": "出力方式",
+          "req_id": "CSV-001",
+          "params": [
+            [
+              "rows",
+              {
+                "Refined": {
+                  "alias": "Rows",
+                  "base": "Int",
+                  "binder": "self"
+                }
+              }
+            ]
+          ],
+          "ret_ty": {
+            "Enum": "DValue"
+          },
+          "row_count": 3,
+          "combinations_proved": 10,
+          "exhaustive": false,
+          "inputs_enumerated": false,
+          "policy": "disjoint",
+          "vectors": [
+            {
+              "row_index": 0,
+              "row_line": 18,
+              "args": [
+                [
+                  "rows",
+                  1
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "sync"
+              }
+            },
+            {
+              "row_index": 0,
+              "row_line": 18,
+              "args": [
+                [
+                  "rows",
+                  2
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "sync"
+              }
+            },
+            {
+              "row_index": 0,
+              "row_line": 18,
+              "args": [
+                [
+                  "rows",
+                  998
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "sync"
+              }
+            },
+            {
+              "row_index": 0,
+              "row_line": 18,
+              "args": [
+                [
+                  "rows",
+                  999
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "sync"
+              }
+            },
+            {
+              "row_index": 1,
+              "row_line": 19,
+              "args": [
+                [
+                  "rows",
+                  1000
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "sync"
+              }
+            },
+            {
+              "row_index": 2,
+              "row_line": 20,
+              "args": [
+                [
+                  "rows",
+                  1001
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "queue"
+              }
+            },
+            {
+              "row_index": 2,
+              "row_line": 20,
+              "args": [
+                [
+                  "rows",
+                  1002
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "queue"
+              }
+            },
+            {
+              "row_index": 2,
+              "row_line": 20,
+              "args": [
+                [
+                  "rows",
+                  50000
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "queue"
+              }
+            },
+            {
+              "row_index": 2,
+              "row_line": 20,
+              "args": [
+                [
+                  "rows",
+                  99999
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "queue"
+              }
+            },
+            {
+              "row_index": 2,
+              "row_line": 20,
+              "args": [
+                [
+                  "rows",
+                  100000
+                ]
+              ],
+              "expected": {
+                "ty": "DValue",
+                "variant": "queue"
+              }
+            }
+          ]
+        }
+      ],
+      "machines": [],
+      "duration_us": 67
+    },
+    "requirements": [
+      {
+        "id": "RULER",
+        "title": "Gate integrity: protected files are unchanged",
+        "line": 8,
+        "synthetic": true,
+        "status": "skip",
+        "checks": [
+          {
+            "kind": "ruler_diff",
+            "label": "protected files are unchanged since the diff base",
+            "line": 8,
+            "status": "skip",
+            "advisory": false,
+            "summary": "skipped: not a git repository; protected files are only checked against meta.lock",
+            "hint": "Revert every change to protected files. The gate and its acceptance tests may only be changed by a human.",
+            "findings": [],
+            "omitted_findings": 0,
+            "duration_ms": 16
+          },
+          {
+            "kind": "ruler_lock",
+            "label": "protected files match meta.lock",
+            "line": 8,
+            "status": "skip",
+            "advisory": false,
+            "summary": "no meta.lock; run `meta lock` to pin the spec and protected files",
+            "hint": "Revert every change to protected files. The gate and its acceptance tests may only be changed by a human.",
+            "findings": [],
+            "omitted_findings": 0,
+            "duration_ms": 0
+          }
+        ]
+      },
+      {
+        "id": "CSV-001",
+        "title": "出力方式は次の判定表に従わなければならない。",
+        "line": 12,
+        "synthetic": false,
+        "status": "pass",
+        "checks": [
+          {
+            "kind": "formal_proof",
+            "label": "decision mode (3 rows checked on 10 sampled inputs (disjoint policy); 10 test vectors)",
+            "line": 15,
+            "status": "pass",
+            "advisory": false,
+            "summary": "3 rows checked on 10 sampled inputs (disjoint policy); 10 test vectors",
+            "hint": "Fix the formal specification so all invariants, laws, and completeness obligations hold.",
+            "findings": [],
+            "omitted_findings": 0,
+            "duration_ms": 0
+          },
+          {
+            "kind": "decision_conform",
+            "label": "decision mode conformance via cli \"sh export.sh {rows}\" (10 vectors)",
+            "line": 21,
+            "status": "pass",
+            "advisory": false,
+            "summary": "all 10 synthesized vectors matched `mode`",
+            "hint": "Make the implementation of `mode` return what the decision table says for these inputs.",
+            "findings": [],
+            "omitted_findings": 0,
+            "duration_ms": 36
+          }
+        ]
+      }
+    ]
+  }
+}
